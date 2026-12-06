@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { describe, beforeEach, afterEach, it, expect } from 'vitest';
+import { describe, beforeEach, afterEach, it, expect, vi } from 'vitest';
 import { buildAdminServer } from '../src/admin/server.js';
 import { ConnectionManager } from '../src/core/connection-manager.js';
 import { GroupDiscoveryService } from '../src/core/group-discovery-service.js';
@@ -48,6 +48,21 @@ describe('flujo de autenticación e integración del panel', () => {
   afterEach(async () => {
     await app.close();
     database.close();
+  });
+
+  it('marca la cookie como Secure en el panel HTTPS detrás de Traefik', async () => {
+    vi.stubEnv('NEUROBOT_ADMIN_SECURE_COOKIES', 'true');
+    try {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/auth/login',
+        payload: { username: 'admin', password: 'clave-correcta-test' },
+      });
+      expect(response.statusCode).toBe(200);
+      expect(String(response.headers['set-cookie'])).toMatch(/; Secure(?:;|$)/);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('valida el flujo completo de login, sesión y acceso a asistentes', async () => {

@@ -2930,7 +2930,8 @@ function cookieOptions(request: FastifyRequest) {
     path: '/',
     httpOnly: true,
     sameSite: 'strict' as const,
-    secure: request.protocol === 'https',
+    // Traefik termina TLS para el panel publicado desde Dokploy.
+    secure: request.protocol === 'https' || process.env.NEUROBOT_ADMIN_SECURE_COOKIES === 'true',
     maxAge: 8 * 60 * 60,
   };
 }
